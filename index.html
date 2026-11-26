@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6c5ce7">
+<meta name="description" content="Tell Moodtune how you feel and hear it as a short piece of instrumental music.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236c5ce7'/%3E%3Cg fill='white'%3E%3Crect x='4.5' y='12' width='3' height='8' rx='1.5'/%3E%3Crect x='9.5' y='8' width='3' height='16' rx='1.5'/%3E%3Crect x='14.5' y='5' width='3' height='22' rx='1.5'/%3E%3Crect x='19.5' y='10' width='3' height='12' rx='1.5'/%3E%3Crect x='24.5' y='13' width='3' height='6' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
+<title>Moodtune: music that matches how you feel</title>
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --border: #e1e4ec;
+    --text: #1d2233;
+    --muted: #6b7289;
+    --accent: #6c5ce7;
+    --accent-dark: #5546d6;
+    --accent-text: #5546d6;
+    --user-bubble: #6c5ce7;
+    --user-text: #ffffff;
+    --bot-bubble: #eef0f7;
+    --danger: #e5484d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12131a;
+      --surface: #1b1d27;
+      --border: #2b2e3d;
+      --text: #eceef6;
+      --muted: #8b90a7;
+      --bot-bubble: #262938;
+      --accent-text: #a79bff;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 760px;
+    height: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  header {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 1.15rem; }
+  header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+  .lib-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .lib-btn:hover { border-color: var(--accent); }
+  .lib-btn .count {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .msg {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    line-height: 1.45;
+    font-size: 0.95rem;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .msg.user { align-self: flex-end; background: var(--user-bubble); color: var(--user-text); border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--bot-bubble); border-bottom-left-radius: 4px; }
+  .msg.error { align-self: flex-start; background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+  .msg.status { align-self: center; background: transparent; color: var(--muted); font-size: 0.85rem; padding: 4px 8px; }
+
+  /* ---------- music card ---------- */
+  .music-card {
+    align-self: flex-start;
+    width: min(100%, 420px);
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--bot-bubble);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .music-card .title { font-weight: 600; font-size: 0.95rem; }
+  .music-card audio { width: 100%; }
+  .music-card a { font-size: 0.85rem; color: var(--accent-text); text-decoration: none; }
+  .music-card a:hover { text-decoration: underline; }
+  .music-card .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .link-btn {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--accent-text);
+    cursor: pointer;
+  }
+  .link-btn:hover { text-decoration: underline; }
+  .link-btn:disabled { opacity: 0.5; cursor: wait; text-decoration: none; }
+  .music-card .loading-row { display: flex; align-items: center; gap: 12px; }
+  .music-card .loading-text { font-size: 0.9rem; }
+  .music-card .sub { font-size: 0.78rem; color: var(--muted); }
+
+  .spinner {
+    width: 22px;
+    height: 22px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+  .bars span {
+    width: 4px;
+    background: var(--accent);
+    border-radius: 2px;
+    animation: bounce 1s ease-in-out infinite;
+  }
+  .bars span:nth-child(2) { animation-delay: 0.15s; }
+  .bars span:nth-child(3) { animation-delay: 0.3s; }
+  .bars span:nth-child(4) { animation-delay: 0.45s; }
+  @keyframes bounce { 0%, 100% { height: 4px; } 50% { height: 18px; } }
+
+  /* ---------- mood card ---------- */
+  .mood-card {
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--mood, var(--border));
+    border-left-width: 5px;
+    background: var(--surface);
+    max-width: 80%;
+  }
+  .mood-card .mood-label { font-weight: 600; font-size: 0.95rem; color: var(--mood, var(--text)); }
+  .mood-card .mood-reason { font-size: 0.83rem; color: var(--muted); }
+  .mood-happy   { --mood: #e0952b; }
+  .mood-sad     { --mood: #4a90e2; }
+  .mood-angry   { --mood: #e5484d; }
+  .mood-calm    { --mood: #2bb673; }
+  .mood-excited { --mood: #e8590c; }
+  .mood-hopeful { --mood: #d9822b; }
+
+  /* ---------- crisis card ---------- */
+  .crisis-card {
+    align-self: flex-start;
+    max-width: 80%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    border-left: 5px solid #4a90e2;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.88rem;
+  }
+  .crisis-card .crisis-title { font-weight: 600; }
+  .crisis-card a { color: var(--accent-text); }
+
+  /* ---------- example prompts ---------- */
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 18px 0;
+  }
+  .examples[hidden] { display: none; }
+  .examples button {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.82rem;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .examples button:hover { border-color: var(--accent); color: var(--accent-text); }
+  .examples button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ---------- library drawer ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 20;
+  }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(380px, 100%);
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .drawer-head h2 { margin: 0; font-size: 1.05rem; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .lib-empty { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 30px 10px; }
+  .lib-item {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: var(--bot-bubble);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lib-item .title { font-weight: 600; font-size: 0.92rem; }
+  .lib-item .sub { font-size: 0.78rem; color: var(--muted); }
+  .lib-item audio { width: 100%; }
+  .lib-item .actions { display: flex; gap: 14px; flex-wrap: wrap; }
+  .lib-item a { font-size: 0.85rem; color: var(--accent-text); text-decoration: none; }
+  .lib-item a:hover { text-decoration: underline; }
+
+  .drawer-body[hidden] { display: none; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
+  .head-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+  /* confidence bar on the mood card */
+  .conf { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin-top: 4px; }
+  .conf-fill { height: 100%; background: var(--mood, var(--accent)); border-radius: 3px; }
+
+  /* audio visualizer */
+  canvas.viz { width: 100%; height: 48px; display: block; }
+
+  /* mood timeline */
+  .tl { width: 100%; height: auto; }
+  .tl text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  .tl .grid { stroke: var(--border); stroke-width: 1; }
+  .tl .line { stroke: var(--muted); stroke-width: 1.5; fill: none; opacity: 0.6; }
+  .tl .dot { stroke: var(--surface); stroke-width: 2; }
+  .tl-note { font-size: 0.8rem; color: var(--muted); }
+  .tl-summary { font-size: 0.9rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spinner, .bars span, #micBtn.recording { animation: none; }
+    .drawer, .overlay { transition: none; }
+  }
+
+  /* ---------- mode toggle ---------- */
+  .mode-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 18px 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  .seg button.active { background: var(--accent); color: #fff; }
+  .seg button:not(.active):hover { color: var(--text); }
+
+  /* ---------- composer ---------- */
+  .composer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .composer input {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+  }
+  .composer input:focus { border-color: var(--accent); }
+
+  .btn {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: var(--accent);
+    transition: background 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn svg { width: 22px; height: 22px; fill: currentColor; }
+
+  #micBtn.recording { background: var(--danger); animation: pulse 1.2s infinite; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.55); }
+    70%  { box-shadow: 0 0 0 14px rgba(229, 72, 77, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); }
+  }
+
+  .hint { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 0 0 10px; }
+
+  /* ---------- brand ---------- */
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 34px; height: 34px; flex-shrink: 0; }
+
+  /* ---------- privacy note ---------- */
+  .privacy { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 0 18px 14px; }
+  .privacy summary { cursor: pointer; display: inline-block; padding: 4px 8px; }
+  .privacy p { margin: 6px auto 0; max-width: 560px; text-align: left; line-height: 1.45; }
+
+  /* ---------- touch targets and focus ---------- */
+  .seg button { min-height: 40px; }
+  .lib-btn { min-height: 40px; }
+  .link-btn { padding: 8px 0; }
+  .btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 560px) {
+    header { padding: 14px 16px; flex-direction: column; align-items: flex-start; }
+    .head-actions { justify-content: flex-start; }
+    #chat { padding: 16px; }
+    .msg, .mood-card, .crisis-card { max-width: 92%; }
+    .mode-bar { padding: 10px 12px 0; }
+    .examples { padding: 8px 12px 0; }
+    .composer { padding: 12px; gap: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><g fill="#fff"><rect x="4.5" y="12" width="3" height="8" rx="1.5"/><rect x="9.5" y="8" width="3" height="16" rx="1.5"/><rect x="14.5" y="5" width="3" height="22" rx="1.5"/><rect x="19.5" y="10" width="3" height="12" rx="1.5"/><rect x="24.5" y="13" width="3" height="6" rx="1.5"/></g></svg>
+          <h1>Moodtune</h1>
+        </div>
+        <p>Say how you feel and hear it as music. Type, or tap the mic and speak.</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="lib-btn" id="moodBtn" aria-haspopup="dialog" aria-controls="drawer">
+          Mood timeline <span class="count" id="moodCount">0</span>
+        </button>
+        <button type="button" class="lib-btn" id="libBtn" aria-haspopup="dialog" aria-controls="drawer">
+          Library <span class="count" id="libCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
+
+    <div class="examples" id="examples" role="group" aria-label="Example messages">
+      <button type="button">I just got promoted at work!</button>
+      <button type="button">I miss my old friends so much</button>
+      <button type="button">My neighbor keeps playing loud music at 2 am</button>
+      <button type="button">Just finished a long walk on the beach</button>
+    </div>
+
+    <div class="mode-bar">
+      <span>Music:</span>
+      <div class="seg" id="modeSeg" role="group" aria-label="Music mode">
+        <button type="button" data-mode="match" class="active" aria-pressed="true" title="Music that mirrors how you feel">Match my mood</button>
+        <button type="button" data-mode="lift" aria-pressed="false" title="Music that helps improve how you feel">Lift my mood</button>
+      </div>
+      <span>Length:</span>
+      <div class="seg" role="group" aria-label="Song length" id="durSeg">
+        <button type="button" data-dur="15" aria-pressed="false">15s</button>
+        <button type="button" data-dur="30" class="active" aria-pressed="true">30s</button>
+        <button type="button" data-dur="60" aria-pressed="false">60s</button>
+      </div>
+    </div>
+
+    <form class="composer" id="form" autocomplete="off">
+      <button type="button" class="btn" id="micBtn" title="Record voice" aria-label="Record voice" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+      </button>
+      <input id="textInput" type="text" placeholder="Type a message..." aria-label="Message">
+      <button type="submit" class="btn" id="sendBtn" title="Send" aria-label="Send">
+        <svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg>
+      </button>
+    </form>
+    <div class="hint">Tap the mic to start recording, tap again to stop.</div>
+    <details class="privacy">
+      <summary>How your data is used</summary>
+      <p>Your messages go to an AI service that detects your mood and writes a description of the music. Voice recordings are sent for transcription and are not saved by this app. A description of the music (not your full message) goes to a separate service that creates the audio. There are no accounts.</p>
+      <p>Your conversation is kept in server memory for up to 3 hours, then deleted. Songs are stored on the server for up to 6 hours. Your track list and mood timeline stay in this browser tab only.</p>
+    </details>
+  </main>
+
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Your tracks and mood timeline" inert>
+    <div class="drawer-head">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabTracks" aria-selected="true" aria-controls="libList">Tracks</button>
+        <button type="button" role="tab" id="tabMood" aria-selected="false" aria-controls="moodPanel" tabindex="-1">Mood timeline</button>
+      </div>
+      <button type="button" class="link-btn" id="libClose">Close</button>
+    </div>
+    <div class="drawer-body" id="libList" role="tabpanel" aria-labelledby="tabTracks"></div>
+    <div class="drawer-body" id="moodPanel" role="tabpanel" aria-labelledby="tabMood" hidden></div>
+  </aside>
+
+<script>
+  const chat = document.getElementById("chat");
+  const form = document.getElementById("form");
+  const textInput = document.getElementById("textInput");
+  const micBtn = document.getElementById("micBtn");
+  const sendBtn = document.getElementById("sendBtn");
+
+  let mediaRecorder = null;
+  let chunks = [];
+  let stream = null;
+  let busy = false;
+
+  /* ---------- Mode toggle (match / lift) ---------- */
+  let mode = "match";
+  try { if (localStorage.getItem("musicMode") === "lift") mode = "lift"; } catch (e) {}
+
+  const modeButtons = document.querySelectorAll("#modeSeg button");
+  function applyMode() {
+    modeButtons.forEach((b) => {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  modeButtons.forEach((b) => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    try { localStorage.setItem("musicMode", mode); } catch (e) {}
+    applyMode();
+  }));
+  applyMode();
+
+  /* ---------- Song length ---------- */
+  let duration = 30;
+  try {
+    const saved = parseInt(localStorage.getItem("musicDuration"), 10);
+    if ([15, 30, 60].includes(saved)) duration = saved;
+  } catch (e) {}
+
+  const durButtons = document.querySelectorAll("#durSeg button");
+  function applyDuration() {
+    durButtons.forEach((b) => {
+      const on = parseInt(b.dataset.dur, 10) === duration;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  durButtons.forEach((b) => b.addEventListener("click", () => {
+    duration = parseInt(b.dataset.dur, 10);
+    try { localStorage.setItem("musicDuration", String(duration)); } catch (e) {}
+    applyDuration();
+  }));
+  applyDuration();
+
+  function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+
+  function addMessage(text, kind) {
+    const el = document.createElement("div");
+    el.className = "msg " + kind;
+    el.textContent = text;
+    chat.appendChild(el);
+    scrollDown();
+    return el;
+  }
+
+  function friendlyError(err) {
+    if (err instanceof TypeError) return "I can't reach the server. Check your connection and try again.";
+    return err.message || "Something went wrong. Please try again.";
+  }
+
+  function setBusy(value) {
+    busy = value;
+    sendBtn.disabled = value;
+    textInput.disabled = value;
+    micBtn.disabled = value && !mediaRecorder;
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  const MOOD_COLORS = { happy: "#e0952b", sad: "#4a90e2", angry: "#e5484d", calm: "#2bb673", excited: "#e8590c", hopeful: "#d9822b" };
+  const MOOD_EMOJI = { happy: "😊", sad: "😢", angry: "😠", calm: "😌", excited: "🤩", hopeful: "🌅" };
+
+  function addMoodCard(emotion, reason, note, confidence, secondary) {
+    const card = el("div", "mood-card mood-" + emotion);
+    const pct = typeof confidence === "number" ? " · " + confidence + "% sure" : "";
+    card.appendChild(el("div", "mood-label",
+      (MOOD_EMOJI[emotion] || "🎵") + " Mood detected: " + capitalize(emotion) + pct));
+    if (typeof confidence === "number") {
+      const bar = el("div", "conf");
+      bar.setAttribute("role", "img");
+      bar.setAttribute("aria-label", "Confidence " + confidence + " percent");
+      const fill = el("div", "conf-fill");
+      fill.style.width = confidence + "%";
+      bar.appendChild(fill);
+      card.appendChild(bar);
+    }
+    if (secondary) card.appendChild(el("div", "mood-reason", "Also a bit " + secondary + "."));
+    if (reason) card.appendChild(el("div", "mood-reason", reason));
+    if (note) card.appendChild(el("div", "mood-reason", note));
+    chat.appendChild(card);
+    scrollDown();
+  }
+  const formatTime = (sec) => Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+
+  addMessage("Hi! I turn how you feel into a short piece of music. Tell me about your day, then pick a length and I'll compose it. Not sure what to say? Tap an example below.", "bot");
+
+  /* ---------- Crisis card (no music is made) ---------- */
+  function addCrisisCard(resources) {
+    const card = el("div", "crisis-card");
+    card.appendChild(el("div", "crisis-title", "Support is available"));
+    card.appendChild(el("div", "", "If you are in immediate danger, call your local emergency number."));
+    (resources || []).forEach((r) => {
+      const a = el("a", "", r.label);
+      a.href = r.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      card.appendChild(a);
+    });
+    chat.appendChild(card);
+    scrollDown();
+  }
+
+  /* ---------- Track library ---------- */
+  let tracks = [];
+  try { tracks = JSON.parse(sessionStorage.getItem("tracks") || "[]"); } catch (e) { tracks = []; }
+  if (!Array.isArray(tracks)) tracks = [];
+
+  const libBtn = document.getElementById("libBtn");
+  const libCount = document.getElementById("libCount");
+  const libList = document.getElementById("libList");
+  const drawer = document.getElementById("drawer");
+  const overlay = document.getElementById("overlay");
+
+  const trackTitle = (t) => (MOOD_EMOJI[t.style] || "🎵") + " " + capitalize(t.style) + " · " + t.duration + "s";
+
+  function saveTracks() {
+    try { sessionStorage.setItem("tracks", JSON.stringify(tracks)); } catch (e) {}
+  }
+
+  function downloadLink(t) {
+    const link = el("a", "", "Download MP3");
+    link.href = t.url;
+    link.download = t.style + "_" + t.duration + "s.mp3";
+    return link;
+  }
+
+  function renderLibrary() {
+    libCount.textContent = tracks.length;
+    libList.querySelectorAll("audio").forEach((a) => a.pause());
+    libList.replaceChildren();
+    if (!tracks.length) {
+      libList.appendChild(el("div", "lib-empty", "No tracks yet. Songs you create will appear here."));
+      return;
+    }
+    tracks.slice().reverse().forEach((t) => {
+      const item = el("div", "lib-item");
+      item.appendChild(el("div", "title", trackTitle(t)));
+      item.appendChild(el("div", "sub", t.time));
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "none";
+      audio.src = t.url;
+      item.appendChild(audio);
+      item.appendChild(makeVisualizer(audio, t.style));
+      const actions = el("div", "actions");
+      actions.appendChild(downloadLink(t));
+      const again = el("button", "link-btn", "Another version");
+      again.type = "button";
+      again.addEventListener("click", () => { closeLibrary(); regenerate(t, again); });
+      actions.appendChild(again);
+      item.appendChild(actions);
+      libList.appendChild(item);
+    });
+  }
+
+  const appEl = document.querySelector(".app");
+  let drawerOpener = null;
+
+  function openLibrary() {
+    drawerOpener = document.activeElement;
+    drawer.inert = false;
+    appEl.inert = true;  // keeps keyboard focus and screen readers inside the panel
+    drawer.classList.add("open");
+    overlay.classList.add("open");
+    document.getElementById("libClose").focus();
+  }
+  function closeLibrary() {
+    if (!drawer.classList.contains("open")) return;
+    drawer.classList.remove("open");
+    overlay.classList.remove("open");
+    drawer.inert = true;
+    appEl.inert = false;
+    if (drawerOpener && drawerOpener.isConnected) drawerOpener.focus();
+  }
+  /* ---------- Audio visualizer ---------- */
+  let audioCtx = null;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+  function attachVisualizer(audio, canvas, color) {
+    if (reduceMotion || !AudioCtx) { canvas.hidden = true; return; }
+    const g = canvas.getContext("2d");
+    const BARS = 32;
+    let analyser = null, data = null, raf = 0;
+
+    function fit() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(r.width * dpr));
+      canvas.height = Math.max(1, Math.round(r.height * dpr));
+    }
+    function drawBars(level) {
+      const w = canvas.width, h = canvas.height;
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = color;
+      const slot = w / BARS, bw = slot * 0.62;
+      for (let i = 0; i < BARS; i++) {
+        const v = level(i);
+        const bh = Math.max(3, v * h);
+        g.fillRect(i * slot + (slot - bw) / 2, h - bh, bw, bh);
+      }
+    }
+    function frame() {
+      analyser.getByteFrequencyData(data);
+      drawBars((i) => data[Math.floor(i * 40 / BARS)] / 255);
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      cancelAnimationFrame(raf);
+      if (analyser) drawBars(() => 0);
+    }
+
+    audio.addEventListener("play", () => {
+      try {
+        if (!analyser) {
+          audioCtx = audioCtx || new AudioCtx();
+          const src = audioCtx.createMediaElementSource(audio);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.8;
+          src.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          data = new Uint8Array(analyser.frequencyBinCount);
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        fit();
+        cancelAnimationFrame(raf);
+        frame();
+      } catch (e) { canvas.hidden = true; }
+    });
+    audio.addEventListener("pause", stop);
+    audio.addEventListener("ended", stop);
+  }
+
+  function makeVisualizer(audio, style) {
+    const canvas = el("canvas", "viz");
+    canvas.setAttribute("aria-hidden", "true");
+    attachVisualizer(audio, canvas, MOOD_COLORS[style] || "#6c5ce7");
+    return canvas;
+  }
+
+  /* ---------- Mood timeline ---------- */
+  let moodLog = [];
+  try { moodLog = JSON.parse(sessionStorage.getItem("moodLog") || "[]"); } catch (e) { moodLog = []; }
+  if (!Array.isArray(moodLog)) moodLog = [];
+
+  const moodBtn = document.getElementById("moodBtn");
+  const moodCount = document.getElementById("moodCount");
+  const moodPanel = document.getElementById("moodPanel");
+  const tabTracks = document.getElementById("tabTracks");
+  const tabMood = document.getElementById("tabMood");
+  const LEVELS = ["excited", "happy", "calm", "sad", "angry"];  // top = most positive and energetic
+
+  function logMood(emotion, confidence) {
+    moodLog.push({
+      emotion, confidence: typeof confidence === "number" ? confidence : 70,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    });
+    try { sessionStorage.setItem("moodLog", JSON.stringify(moodLog)); } catch (e) {}
+    moodCount.textContent = moodLog.length;
+    renderMood();
+  }
+
+  function renderMood() {
+    moodPanel.replaceChildren();
+    moodCount.textContent = moodLog.length;
+    if (!moodLog.length) {
+      moodPanel.appendChild(el("div", "lib-empty", "No moods yet. Send a message and your mood will be plotted here."));
+      return;
+    }
+    const NS = "http://www.w3.org/2000/svg";
+    const mk = (tag, attrs) => {
+      const n = document.createElementNS(NS, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
+      return n;
+    };
+    const pts = moodLog.slice(-12);
+    const W = 340, H = 220, left = 72, right = 324, top = 24, step = 43;
+    const svg = mk("svg", { viewBox: "0 0 " + W + " " + H, class: "tl", role: "img",
+      "aria-label": "Mood timeline, oldest to newest: " + pts.map((p) => capitalize(p.emotion)).join(", ") });
+
+    LEVELS.forEach((m, i) => {
+      const y = top + i * step;
+      svg.appendChild(mk("line", { class: "grid", x1: left, x2: right, y1: y, y2: y }));
+      const t = mk("text", { x: 4, y: y + 4 });
+      t.textContent = capitalize(m);
+      svg.appendChild(t);
+    });
+
+    const xs = pts.map((_, i) => pts.length === 1 ? (left + right) / 2 : left + i * (right - left) / (pts.length - 1));
+    const ys = pts.map((p) => top + Math.max(0, LEVELS.indexOf(p.emotion)) * step);
+    if (pts.length > 1) {
+      svg.appendChild(mk("polyline", { class: "line", points: xs.map((x, i) => x + "," + ys[i]).join(" ") }));
+    }
+    pts.forEach((p, i) => {
+      const dot = mk("circle", { class: "dot", cx: xs[i], cy: ys[i], r: 5 + (p.confidence / 100) * 4,
+        fill: MOOD_COLORS[p.emotion] || "#6c5ce7" });
+      const title = mk("title");
+      title.textContent = p.time + " · " + capitalize(p.emotion) + " · " + p.confidence + "% sure";
+      dot.appendChild(title);
+      svg.appendChild(dot);
+    });
+    moodPanel.appendChild(svg);
+
+    const counts = {};
+    moodLog.forEach((m) => { counts[m.emotion] = (counts[m.emotion] || 0) + 1; });
+    const top1 = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    moodPanel.appendChild(el("div", "tl-summary",
+      "Most common mood: " + capitalize(top1) + " (" + counts[top1] + " of " + moodLog.length + " messages)."));
+    moodPanel.appendChild(el("div", "tl-note",
+      "Each dot is one message. Bigger dots mean higher confidence. Showing the last " + pts.length + "."));
+  }
+  renderMood();
+
+  function showTab(name) {
+    const isMood = name === "mood";
+    libList.hidden = isMood;
+    moodPanel.hidden = !isMood;
+    tabTracks.setAttribute("aria-selected", String(!isMood));
+    tabMood.setAttribute("aria-selected", String(isMood));
+    tabTracks.tabIndex = isMood ? -1 : 0;
+    tabMood.tabIndex = isMood ? 0 : -1;
+  }
+  document.querySelector(".tabs").addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const goMood = e.key === "ArrowRight";
+    showTab(goMood ? "mood" : "tracks");
+    (goMood ? tabMood : tabTracks).focus();
+  });
+  tabTracks.addEventListener("click", () => showTab("tracks"));
+  tabMood.addEventListener("click", () => showTab("mood"));
+  libBtn.addEventListener("click", () => { showTab("tracks"); openLibrary(); });
+  moodBtn.addEventListener("click", () => { showTab("mood"); openLibrary(); });
+  document.getElementById("libClose").addEventListener("click", closeLibrary);
+  overlay.addEventListener("click", closeLibrary);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLibrary(); });
+  renderLibrary();
+
+  // Only one song plays at a time
+  document.addEventListener("play", (e) => {
+    document.querySelectorAll("audio").forEach((a) => { if (a !== e.target) a.pause(); });
+  }, true);
+
+  /* ---------- Another version of a song ---------- */
+  async function regenerate(track, button) {
+    if (button) button.disabled = true;
+    try {
+      const res = await fetch("/api/regenerate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          music_style: track.style,
+          music_prompt: track.prompt,
+          duration: track.duration
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      startMusicJob(data.job_id, track.style, track.prompt, track.duration);
+    } catch (err) {
+      addMessage(friendlyError(err), "error");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  /* ---------- Music job: loading card -> audio player ---------- */
+  function startMusicJob(jobId, emotion, prompt, seconds) {
+    const card = el("div", "music-card");
+
+    const row = el("div", "loading-row");
+    const bars = el("div", "bars");
+    for (let i = 0; i < 4; i++) bars.appendChild(document.createElement("span"));
+    const textWrap = el("div");
+    const loadingText = el("div", "loading-text", "Composing your " + emotion + " music... 0:00");
+    const sub = el("div", "sub", "A " + seconds + "-second track. This usually takes a minute or two.");
+    textWrap.append(loadingText, sub);
+    row.append(bars, textWrap);
+    card.appendChild(row);
+    chat.appendChild(card);
+    scrollDown();
+
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const secs = Math.floor((Date.now() - started) / 1000);
+      loadingText.textContent = "Composing your " + emotion + " music... " + formatTime(secs);
+    }, 1000);
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/job/" + jobId);
+        const job = await res.json();
+        if (!res.ok) throw new Error(job.error || "Something went wrong. Please try again.");
+
+        if (job.status === "done") {
+          clearInterval(timer);
+          const track = {
+            id: jobId, style: emotion, prompt: prompt || "", duration: seconds, url: job.url,
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          };
+          tracks.push(track);
+          saveTracks();
+          renderLibrary();
+          showPlayer(card, track);
+          return;
+        }
+        if (job.status === "error") {
+          clearInterval(timer);
+          card.remove();
+          addMessage(job.error || "The music couldn't be made this time. Please try again.", "error");
+          return;
+        }
+      } catch (err) {
+        clearInterval(timer);
+        card.remove();
+        addMessage(friendlyError(err), "error");
+        return;
+      }
+      setTimeout(poll, 2000);
+    }
+    setTimeout(poll, 2000);
+  }
+
+  function showPlayer(card, track) {
+    card.replaceChildren();
+    card.appendChild(el("div", "title", trackTitle(track)));
+
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "auto";
+    audio.src = track.url;
+    card.appendChild(audio);
+    card.appendChild(makeVisualizer(audio, track.style));
+
+    const actions = el("div", "actions");
+    actions.appendChild(downloadLink(track));
+    const again = el("button", "link-btn", "Another version");
+    again.type = "button";
+    again.addEventListener("click", () => regenerate(track, again));
+    actions.appendChild(again);
+    card.appendChild(actions);
+    scrollDown();
+  }
+
+  /* ---------- Send a message to the bot ---------- */
+  async function sendToBot(text) {
+    setBusy(true);
+    const status = addMessage("Thinking...", "status");
+    try {
+      const res = await fetch("/api/message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, mode, duration })
+      });
+      const data = await res.json();
+      status.remove();
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      addMessage(data.reply, "bot");
+      if (data.crisis) {
+        addCrisisCard(data.resources);
+        return;
+      }
+      const note = data.mode === "lift" && data.music_style !== data.emotion
+        ? "Lift mode: making " + data.music_style + " music to help you feel better."
+        : "";
+      addMoodCard(data.emotion, data.reason, note, data.confidence, data.secondary);
+      logMood(data.emotion, data.confidence);
+      startMusicJob(data.job_id, data.music_style, data.music_prompt, data.duration);
+    } catch (err) {
+      status.remove();
+      addMessage(friendlyError(err), "error");
+    } finally {
+      setBusy(false);
+      textInput.focus();
+    }
+  }
+
+  const examples = document.getElementById("examples");
+  function hideExamples() { examples.hidden = true; }
+
+  async function submitText(text) {
+    hideExamples();
+    addMessage(text, "user");
+    await sendToBot(text);
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = textInput.value.trim();
+    if (!text || busy) return;
+    textInput.value = "";
+    await submitText(text);
+  });
+
+  examples.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    if (busy) return;
+    submitText(b.textContent);
+  }));
+
+  /* ---------- Voice input ---------- */
+  function pickMimeType() {
+    const options = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+    return options.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+  }
+
+  async function startRecording() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      addMessage("Your browser doesn't support audio recording.", "error");
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      addMessage("Microphone access was blocked. Allow it in your browser and try again.", "error");
+      return;
+    }
+
+    chunks = [];
+    const mimeType = pickMimeType();
+    mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+    mediaRecorder.onstop = handleRecordingStopped;
+    mediaRecorder.start();
+    micBtn.classList.add("recording");
+    micBtn.title = "Stop recording";
+    micBtn.setAttribute("aria-label", "Stop recording");
+    micBtn.setAttribute("aria-pressed", "true");
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  }
+
+  async function handleRecordingStopped() {
+    micBtn.classList.remove("recording");
+    micBtn.title = "Record voice";
+    micBtn.setAttribute("aria-label", "Record voice");
+    micBtn.setAttribute("aria-pressed", "false");
+    stream.getTracks().forEach((t) => t.stop());
+
+    const type = mediaRecorder.mimeType || "audio/webm";
+    const ext = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
+    const blob = new Blob(chunks, { type });
+    mediaRecorder = null;
+
+    if (blob.size === 0) {
+      addMessage("No audio captured. Please try again.", "error");
+      return;
+    }
+
+    setBusy(true);
+    const status = addMessage("Transcribing...", "status");
+    let text = null;
+
+    try {
+      const body = new FormData();
+      body.append("audio", blob, "recording." + ext);
+      const res = await fetch("/api/transcribe", { method: "POST", body });
+      const data = await res.json();
+      status.remove();
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      text = data.text;
+    } catch (err) {
+      status.remove();
+      addMessage(friendlyError(err), "error");
+      setBusy(false);
+      return;
+    }
+
+    setBusy(false);
+    await submitText(text);
+  }
+
+  micBtn.addEventListener("click", () => {
+    if (busy) return;
+    if (mediaRecorder && mediaRecorder.state === "recording") stopRecording();
+    else startRecording();
+  });
+</script>
+</body>
+</html>
