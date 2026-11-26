@@ -149,4 +149,4 @@ Moodtune is a creative tool, not a mental health service. If you or someone you 
 
 ## License
 
-Add a license of your choice (for example MIT) and note it here.
+This project is licensed under the [MIT License](LICENSE).
