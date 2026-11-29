@@ -2,7 +2,7 @@
 
 **Tell Moodtune how you feel and hear it as a short piece of instrumental music.**
 
-[![Watch the Moodtune demo](assets/thumbnail.png)](https://youtu.be/poshGVAzQ28)
+[![Watch the Moodtune demo](assets/Thumbnail.jpeg)](https://youtu.be/poshGVAzQ28)
 
 *Click the image above to watch the demo video, with subtitles and voiceover.*
 
@@ -10,13 +10,13 @@ Moodtune is a small web app that chats with you, detects your mood from text or 
 
 ## Screenshots
 
-![Moodtune demo screenshot 1](assets/demo-1.png)
+![Moodtune demo screenshot 1](assets/screenshot%20-%201.png)
 
-![Moodtune demo screenshot 2](assets/demo-2.png)
+![Moodtune demo screenshot 2](assets/screenshot%20-%202.png)
 
 ## Tech stack
 
-![Moodtune tech stack](assets/tech-stack.png)
+![Moodtune tech stack](assets/architecture.png)
 
 ## Features
 
@@ -56,7 +56,7 @@ Flask encodes MP3 (lameenc) ──► served to the browser at /audio/...
 ├── main.py              # Flask backend
 ├── index.html           # Single-page frontend
 ├── colab_server.ipynb   # Colab notebook that runs the ACE-Step music server
-├── assets/              # Thumbnail, screenshots and tech stack image
+├── assets/              # Thumbnail, screenshots and architecture image
 ├── requirements.txt
 ├── .env.example         # Template for your secrets (copy to .env)
 └── .gitignore
